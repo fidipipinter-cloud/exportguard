@@ -1,0 +1,9 @@
+{
+  "_note": "FICTIONAL ownership graph for offline demo only. With an OpenSanctions API key, ownership links come from live data instead.",
+  "companies": {
+    "Baltic Precision Trading OU": {"country": "Estonia", "owners": [{"name": "Caspian Logistics Holdings Ltd", "pct": 75}]},
+    "Caspian Logistics Holdings Ltd": {"country": "Cyprus", "owners": [{"name": "Grigory Petrenko", "pct": 60}, {"name": "Elena Marsh", "pct": 40}]},
+    "Warsaw Robotics Sp. z o.o.": {"country": "Poland", "owners": [{"name": "Vistula Ventures SA", "pct": 55}, {"name": "Anna Kowal", "pct": 45}]},
+    "Vistula Ventures SA": {"country": "Poland", "owners": [{"name": "Marek Nowicki", "pct": 100}]}
+  }
+}

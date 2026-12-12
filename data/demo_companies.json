@@ -1,0 +1,10 @@
+{
+  "_note": "FICTIONAL companies used in the demo. They are in no real register, so the app accepts them as 'Demo record' instead of looking them up. Names must match exactly.",
+  "companies": [
+    "Acme Drones Ltd", "Arvandil Machine Parts Co", "Baltic Angels Fund", "Baltic Precision Trading OU",
+    "Caspian Logistics Holdings Ltd", "Dravenholt Machining BV", "Fjordvik Sensor Works AS", "Kestrelyn Radio Oy",
+    "Kyiv Robotics Partners", "Montefiorra Optics Srl", "Northern Star Components FZE", "Ostrellan Microsystems GmbH",
+    "Quillmere Avionics Ltd", "Velmora Batteries SAS", "Verano Azul Drones Ltda", "Vistula Ventures SA",
+    "Volkov Trade Solutions LLC", "Warsaw Furniture Sp. z o.o.", "Warsaw Robotics Sp. z o.o.", "Zorvani Freight Services"
+  ]
+}

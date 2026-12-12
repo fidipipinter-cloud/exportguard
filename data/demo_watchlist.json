@@ -1,0 +1,8 @@
+{
+  "_note": "FICTIONAL entities for offline demo only. With an OpenSanctions API key the app screens against real UK, EU, US and UN lists instead.",
+  "entities": [
+    {"name": "Volkov Trade Solutions LLC", "country": "Kazakhstan", "list": "DEMO sanctions list", "reason": "Fictional: front company supplying drone parts to a sanctioned buyer"},
+    {"name": "Northern Star Components FZE", "country": "United Arab Emirates", "list": "DEMO sanctions list", "reason": "Fictional: trans-shipment of electronics to an embargoed destination"},
+    {"name": "Grigory Petrenko", "country": "Russia", "list": "DEMO sanctions list", "reason": "Fictional: director of a sanctioned defence procurement entity"}
+  ]
+}

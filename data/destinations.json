@@ -1,0 +1,25 @@
+{
+  "_note": "DEMO SEED for the hackathon. Verify against the current UK Strategic Export Controls and EU sanctions lists before any real use.",
+  "embargoed": {
+    "Russia": "UK and EU sanctions regimes ban most military and dual-use exports",
+    "Belarus": "UK and EU sanctions regimes ban most military and dual-use exports",
+    "Iran": "UK and EU arms embargo and dual-use restrictions",
+    "North Korea": "UN, UK and EU arms embargo"
+  },
+  "diversion_risk": {
+    "Kazakhstan": "Commonly flagged transit route for controlled goods reaching Russia",
+    "Kyrgyzstan": "Commonly flagged transit route for controlled goods reaching Russia",
+    "Armenia": "Commonly flagged transit route for controlled goods reaching Russia",
+    "Georgia": "Commonly flagged transit route for controlled goods reaching Russia",
+    "United Arab Emirates": "Commonly flagged trans-shipment hub",
+    "Turkey": "Commonly flagged trans-shipment hub"
+  },
+  "_standard_note": "EU member states plus the EU001 general export authorisation destinations. Any country missing from this file is treated as UNVERIFIED.",
+  "standard": [
+    "Australia", "Austria", "Belgium", "Bulgaria", "Canada", "Croatia", "Cyprus", "Czechia", "Denmark",
+    "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Iceland", "Ireland", "Italy", "Japan",
+    "Latvia", "Liechtenstein", "Lithuania", "Luxembourg", "Malta", "Netherlands", "New Zealand", "Norway",
+    "Poland", "Portugal", "Romania", "Slovakia", "Slovenia", "Spain", "Sweden", "Switzerland",
+    "United Kingdom", "United States"
+  ]
+}
