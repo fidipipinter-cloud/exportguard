@@ -8,6 +8,7 @@ import streamlit as st
 
 import engine
 import investigate
+import audit
 from cyrillic import has_cyrillic
 from i18n import LANGUAGES, country_name, register_text, tr
 
@@ -338,6 +339,10 @@ def show_export_result(r):
             f"{i}. [{plain(s['title'])}]({s['url']})" for i, s in enumerate(r["sources"], 1)))
         st.caption(t("Found by AI web search. Open and check a source before relying on it."))
     show_draft_button(r)
+    name, record = audit.build_record(r, engine.verify_order(r, lang), engine.regulatory_basis(True, lang), lang,
+                                      st.session_state.get("notes", ""))
+    st.download_button(t("Download compliance record"), record, name, mime="text/html", icon="🗂️",
+                       help=t("Timestamped record with a sign-off box. Open it and print to PDF to keep it with the order."))
     st.subheader(t("Ownership chain"))
     if r["ownership"]["edges"]:
         st.graphviz_chart(engine.ownership_dot(r["ownership"], lang))

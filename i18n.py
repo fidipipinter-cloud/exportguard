@@ -519,3 +519,19 @@ Kind regards,
     "Country: {level} ({note})": "Країна: {level} ({note})",
     "No flags": "Зауважень немає",
 }
+
+
+# Compliance record (audit.py)
+UK.update({
+    "Compliance record": "Запис перевірки відповідності", "Case": "Справа", "Order": "Замовлення", "Item": "Товар",
+    "Buyer": "Покупець", "Destination": "Призначення", "Order notes": "Примітки до замовлення", "Verdict": "Вердикт",
+    "Regulatory basis": "Нормативна база", "Human review and sign-off": "Перевірка та підпис відповідальної особи",
+    "Reviewed by": "Перевірив(ла)", "Decision": "Рішення", "Proceed": "Продовжити", "Apply for licence": "Подати на ліцензію",
+    "Request end-user certificate": "Запитати сертифікат кінцевого користувача", "Block deal": "Заблокувати угоду",
+    "Date and signature": "Дата та підпис",
+    "Decision support only, not legal advice. Keep this record with the order. Export control rules require exporters to keep records of controlled exports.":
+        "Лише для підтримки рішень, не є юридичною консультацією. Зберігайте цей запис разом із замовленням. Правила експортного контролю вимагають від експортерів зберігати записи про контрольований експорт.",
+    "Download compliance record": "Завантажити запис перевірки",
+    "Timestamped record with a sign-off box. Open it and print to PDF to keep it with the order.":
+        "Запис із часом перевірки та полем для підпису. Відкрийте його та збережіть у PDF разом із замовленням.",
+})
