@@ -181,7 +181,7 @@ def _run_search(client, query: str, language: str = "") -> list:
 
 
 class _Investigation:
-    def __init__(self, item, buyer, country, notes, on_event, lang="en", pick=None):
+    def __init__(self, item, buyer, country, notes, on_event, lang="en", pick=None, deal=None):
         import anthropic
         self.client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"), max_retries=1)
         self.item, self.buyer, self.country, self.notes, self.lang = item, buyer, country, notes, lang
@@ -193,6 +193,8 @@ class _Investigation:
         self.linked_screens, self.linked_findings = [], []
         self.order = None  # translation, when the order is in Ukrainian or Russian
         self.flags = []
+        self.fields = engine.clean_deal(deal)  # optional deal details
+        self.deal = None  # the result of engine.scan_deal, if there are any
         self.pick, self.found = pick, None  # the user's choice of company, and the result of engine.identify
         self.classification = self.screen = self.ownership = None
         self.destination = engine.check_destination(country, lang)
@@ -204,9 +206,10 @@ class _Investigation:
         order = {"item": self.item, "buyer": self.buyer, "destination country": self.destination["country"],
                  "order notes from the buyer": self.notes or "none"}
         intro = "Investigate this order."
-        if cyrillic.has_cyrillic(self.item, self.buyer, self.notes):
+        text = engine.order_text(self.notes, self.fields)
+        if cyrillic.has_cyrillic(self.item, self.buyer, text):
             self.emit("Lead", "working", title=tr("Translating the order", self.lang))
-            future = self.pool.submit(engine.read_order, self.item, self.buyer, self.notes, self.warnings, self.lang)
+            future = self.pool.submit(engine.read_order, self.item, self.buyer, text, self.warnings, self.lang)
             self.wait_any([future])
             self.order = future.result()
             intro += (" It is written in Ukrainian or Russian. In tool calls for the buyer, give the name exactly as in the order: "
@@ -224,8 +227,19 @@ class _Investigation:
             self.order["buyer_latin"].append(identity["name"])
         order["buyer in company registers"] = (
             engine.describe_identity(identity) if engine.is_identified(identity) else engine.describe_unidentified(identity))
-        self.flags = engine.end_use_flags(self.notes, (self.order or {}).get("notes_en", ""))
+        self.flags = engine.end_use_flags(text, (self.order or {}).get("notes_en", ""))
         order["warning signs in the notes"] = self.flags or "none"
+        if self.fields:
+            self.emit("Lead", "working", title=tr("Checking the other deal details", self.lang))
+            future = self.pool.submit(engine.scan_deal, self.fields, self.buyer, self.country, identity, self.lang)
+            self.wait_any([future])
+            self.deal = future.result()
+            self.flags = sorted({*self.flags, *self.deal["flags"]})
+            intro += (" It has extra deal details, which the fixed rules have already checked. Weigh those results too, and research "
+                      "the end user if it is not the buyer.")
+            order["deal details"] = dict(engine.describe_deal(self.fields))
+            order["results for the deal details"] = [c["text"] for c in engine.verify_deal(
+                {"deal": self.deal, "identity": identity}, self.lang)] + self.deal["flags"]
         self.messages = [{"role": "user", "content": intro + "\n\n" + json.dumps(
             order, indent=2, ensure_ascii=self.order is None)}]
 
@@ -282,7 +296,8 @@ class _Investigation:
                 subject, latin=latin, found=self.found if self.is_buyer(args["name"]) else None)
         if name == "classify_item":
             english = (self.order or {}).get("item_en", "")
-            return tr("Classifying the item", lang), lambda: engine.classify_item(self.item, self.warnings, lang, english)
+            return tr("Classifying the item", lang), lambda: engine.classify_item(
+                engine.item_with_code(self.item, self.fields), self.warnings, lang, english)
         if name == "check_destination":
             return (tr("Checking {country}", lang, country=country_name(args["country"], lang)),
                     lambda: engine.check_destination(args["country"], lang))
@@ -421,8 +436,8 @@ class _Investigation:
     # ---------- Verdict ----------
     def rules_verdict(self) -> str:
         """What the fixed rules give. The Lead may go higher than this, never lower."""
-        base = engine.verdict(self.classification, [self.screen], self.destination, self.flags, self.ownership,
-                              bool(self.order and self.order["ai_failed"]), self.found[0])
+        base = engine.verdict(self.classification, [self.screen, *engine.deal_of({"deal": self.deal})["screens"]], self.destination,
+                              self.flags, self.ownership, bool(self.order and self.order["ai_failed"]), self.found[0], self.deal)
         # A match on someone linked to the buyer needs judgement, but can never be ignored
         if base == "CLEAR" and (self.linked_findings or any(s["hits"] for s in self.linked_screens)):
             return "ESCALATE"
@@ -494,8 +509,8 @@ class _Investigation:
             memo += f"\n\n_{tr('Decision support only. Not legal advice.', self.lang)}_"
         self.emit("Lead", "done", " ".join(link_sources(_as_one_line(x), self.sources) for x in report["reasons"][:3]),
                   tr("Verdict: {verdict}", self.lang, verdict=report["verdict"]))
-        result = {**({"translation": self.order} if self.order else {}), "item": self.item, "buyer": self.buyer,
-                  "identity": self.found[0], "classification": self.classification, "screens": [self.screen],
+        result = {**({"translation": self.order} if self.order else {}), **({"deal": self.deal} if self.deal else {}), "item": self.item, "buyer": self.buyer,
+                  "identity": self.found[0], "classification": self.classification, "screens": [self.screen, *engine.deal_of({"deal": self.deal})["screens"]],
                   "ownership": self.ownership, "destination": self.destination, "flags": self.flags,
                   "has_notes": bool(self.notes.strip()), "linked_screens": self.linked_screens, "verdict": report["verdict"],
                   "lead_reasons": [re.sub(r"\s*\[[\d,\s]+\]", "", _as_one_line(x)) for x in report["reasons"]]}
@@ -507,7 +522,7 @@ class _Investigation:
                 "tool_calls": self.used, "seconds": round(time.monotonic() - self.started)}
 
 
-def investigate(item, buyer, country, notes="", on_event=None, lang="en", pick=None) -> dict:
+def investigate(item, buyer, country, notes="", on_event=None, lang="en", pick=None, deal=None) -> dict:
     """Run the agent team. on_event(event) is called from this thread as things happen.
 
     Raises InvestigationError if it cannot finish, so the caller can fall back to engine.run_export_check.
@@ -517,7 +532,7 @@ def investigate(item, buyer, country, notes="", on_event=None, lang="en", pick=N
         raise InvestigationError(tr("it needs an Anthropic API key", lang))
     team = None
     try:
-        team = _Investigation(item, buyer, country, notes, on_event, lang, pick)
+        team = _Investigation(item, buyer, country, notes, on_event, lang, pick, deal)
         return team.run()
     except PickBuyer:
         team.emit("Lead", "waiting", tr("The name matches several companies. Choose the right one below.", lang),

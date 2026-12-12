@@ -67,6 +67,17 @@ export COMPANIES_HOUSE_API_KEY=...
 
 Investigate sends the order details to Anthropic and searches the web for the buyer's name.
 
+## More deal details and filling from an email
+
+The expander "More deal details (optional)" on the Export tab takes the end user, end use, quantity and value, payment terms, delivery country, forwarder, Incoterm, HS or control list code, buyer website and registration number, and whether an end-user undertaking is signed. These details can raise the verdict but never lower it:
+
+- The end user gets the same checks as the buyer: identity, sanctions and owners. The forwarder is screened against sanctions lists only
+- The end-user and delivery countries are checked like the destination. A country that differs from the destination is a warning sign
+- Cash, crypto or a third-party payer, a refused undertaking, a military end use, a control list code, or a UK registration number that does not match the register are warning signs, so at least ESCALATE
+- Quantity, value and website are recorded but not checked, and the results say so
+
+"Fill from buyer email" needs an Anthropic API key. Paste an email in English, Ukrainian or Russian and Claude fills in what the text states, including the item, buyer and destination. Nothing is checked until you review the form and press "Run check". The email text is sent to Anthropic.
+
 ## English and Ukrainian
 
 The toggle at the top switches the whole page, including memos, agent cards, drafted emails and licence steps. Control codes, company names and legal citations stay as they are. Switching clears results on screen, so run the check again afterwards.

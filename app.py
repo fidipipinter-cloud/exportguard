@@ -9,6 +9,7 @@ import streamlit as st
 import engine
 import investigate
 import audit
+import questions
 from cyrillic import has_cyrillic
 from i18n import LANGUAGES, country_name, register_text, tr
 
@@ -25,6 +26,8 @@ DEFAULTS = {
                       "Caspian Logistics Holdings Ltd, Cyprus, Investor\n"
                       "Baltic Angels Fund, Estonia, Investor\n"
                       "Kyiv Robotics Partners, Ukraine, Investor",
+    "email_text": "",
+    **{f"deal_{key}": value for key, value in engine.DEAL_DEFAULTS.items()},
 }
 for key, value in DEFAULTS.items():
     # Assigned on every run: translated labels make Streamlit treat the fields as new ones
@@ -156,6 +159,7 @@ STEP_LABELS = {
     "ownership": "Tracing hidden owners",
     "destination": "Checking destination",
     "flags": "Scanning order notes for red flags",
+    "deal": "Checking the other deal details",
     "memo": "Writing memo",
 }
 
@@ -194,6 +198,12 @@ def step_summary(step, r):
     if step == "destination":
         icon = {"EMBARGOED": "🛑", "STANDARD": "✅"}.get(r["level"], "⚠️")
         return icon, f"{country_name(r['country'], lang)}, {t(r['level']).lower()}"
+    if step == "deal":
+        problems = [h["name"] for s in r["screens"] for h in s["hits"]] + [t(f) for f in r["flags"]]
+        blocked = engine.counterparty_verdict(r["screens"], r["places"], r["findings"]) == "STOP"
+        if not problems and (r["findings"] or r["gaps"] or (r["end_user"] and not engine.is_identified(r["end_user"]["identity"]))):
+            problems = [t("the end user could not be fully verified")]
+        return "🛑" if blocked else "⚠️" if problems else "✅", plain("; ".join(problems) or t("none found"))
     if step == "flags":
         return ("⚠️", "; ".join(t(f) for f in r)) if r else ("✅", t("none found"))
     return "✅", t("done")
@@ -294,27 +304,27 @@ def plain(text):
     return re.sub(r"([\\`*_\[\]$<>~#|:])", r"\\\1", text)
 
 
-def run_quick_check(*order, pick):
+def run_quick_check(*order, pick, deal):
     with st.status(t("Starting checks..."), expanded=True) as status:
-        r = engine.run_export_check(*order, on_step=live_steps(status), lang=lang, pick=pick)
+        r = engine.run_export_check(*order, on_step=live_steps(status), lang=lang, pick=pick, deal=deal)
         status.update(label=t("All checks complete"), state="complete", expanded=False)
     return r
 
 
-def run_investigation(*order, pick):
+def run_investigation(*order, pick, deal):
     """Investigate with the agent team, or fall back to the Quick check if that fails.
 
     Returns None if the user first has to choose between companies with the same name.
     """
     on_event = live_team()
     try:
-        return investigate.investigate(*order, on_event=on_event, lang=lang, pick=pick)
+        return investigate.investigate(*order, on_event=on_event, lang=lang, pick=pick, deal=deal)
     except investigate.PickBuyer as e:
         show_picker(e.identity)
         return None
     except investigate.InvestigationError as e:
         st.warning(t("The investigation stopped because {reason}. Running the Quick check instead.", reason=e), icon="⚠️")
-        return run_quick_check(*order, pick=pick)
+        return run_quick_check(*order, pick=pick, deal=deal)
 
 
 def show_ownership_source(trace):
@@ -331,7 +341,8 @@ def show_export_result(r):
     show_verdict(r["verdict"])
     show_warnings(r["warnings"])
     show_picker(r["identity"])
-    show_verification(engine.verify_order(r, lang))
+    checks = engine.verify_order(r, lang) + engine.verify_deal(r, lang)
+    show_verification(checks)
     show_regulatory_basis(r["verdict"], checked_item=True)
     st.markdown(r["memo"])
     if r.get("sources"):
@@ -339,7 +350,12 @@ def show_export_result(r):
             f"{i}. [{plain(s['title'])}]({s['url']})" for i, s in enumerate(r["sources"], 1)))
         st.caption(t("Found by AI web search. Open and check a source before relying on it."))
     show_draft_button(r)
-    name, record = audit.build_record(r, engine.verify_order(r, lang), engine.regulatory_basis(True, lang), lang,
+    if r["verdict"] != "CLEAR":
+        asks = questions.buyer_questions(r, engine.verify_order(r, lang), lang)
+        with st.expander(t("Questions to ask the buyer") + f" ({len(asks)})", icon="❓"):
+            st.caption(t("Send these before going further. Each one closes a gap the check found."))
+            st.markdown("\n".join(f"{i}. **{plain(qq)}**  \n   _{plain(why)}_" for i, (qq, why) in enumerate(asks, 1)))
+    name, record = audit.build_record(r, checks, engine.regulatory_basis(True, lang), lang,
                                       st.session_state.get("notes", ""))
     st.download_button(t("Download compliance record"), record, name, mime="text/html", icon="🗂️",
                        help=t("Timestamped record with a sign-off box. Open it and print to PDF to keep it with the order."))
@@ -349,6 +365,12 @@ def show_export_result(r):
     elif not r["ownership"].get("live"):
         st.caption(t("No ownership records found for this buyer."))
     show_ownership_source(r["ownership"])
+    end_user = engine.deal_of(r)["end_user"]
+    if end_user and (end_user["trace"]["edges"] or end_user["trace"].get("live")):
+        st.markdown(f"**{t('End user')}: {plain(end_user['identity']['query'])}**")
+        if end_user["trace"]["edges"]:
+            st.graphviz_chart(engine.ownership_dot(end_user["trace"], lang))
+        show_ownership_source(end_user["trace"])
     with st.expander(t("Agent steps")):
         if r.get("translation"):
             st.write(t("0. Translation"), r["translation"])
@@ -358,6 +380,8 @@ def show_export_result(r):
         st.write(t("2b. Hidden owner search"), r["ownership"]["findings"])
         st.write(t("3. Destination"), r["destination"])
         st.write(t("4. End-use red flags"), r["flags"])
+        if r.get("deal"):
+            st.write(t("5. Deal details"), r["deal"])
 
 
 tab1, tab2, tab3 = st.tabs([t("Export check"), t("Investor and supplier screen (VC)"), t("Batch screen")])
@@ -366,18 +390,111 @@ tab1, tab2, tab3 = st.tabs([t("Export check"), t("Investor and supplier screen (
 def load_ukrainian_sample():
     sample = json.loads((engine.DATA / "sample_order_uk.json").read_text(encoding="utf-8"))
     st.session_state.update({key: sample[key] for key in ("item", "buyer", "country", "notes")})
+    # Details of another deal must not be mixed into the sample
+    st.session_state.update({f"deal_{key}": value for key, value in engine.DEAL_DEFAULTS.items()})
+
+
+ORDER_LABELS = {"item": "Item or parts list", "buyer": "Buyer", "country": "Destination country", **engine.DEAL_LABELS}
+
+
+def fill_from_email(email):
+    """Put what Claude finds in the email into the form. Must run before the form fields are drawn."""
+    try:
+        with st.spinner(t("Reading the email...")):
+            found = engine.extract_deal(email)
+    except Exception as e:
+        st.error(t("The email could not be read: {reason}. The form was not changed.", reason=engine._failure_reason(e, lang)))
+        return
+    if not found:
+        st.warning(t("No order details were found in this text. The form was not changed."))
+        return
+    for key, value in found.items():
+        st.session_state[key if key in ("item", "buyer", "country") else f"deal_{key}"] = value
+    if "order_value" in found and "currency" not in found:
+        st.session_state["deal_currency"] = None  # the one in the form belonged to another amount
+    # The notes are searched for red flags, so the email goes there too, unless the user wrote notes of their own
+    in_notes = st.session_state["notes"].strip() in ("", st.session_state.get("email_in_notes", ""))
+    if in_notes:
+        st.session_state["notes"] = st.session_state["email_in_notes"] = email.strip()
+    st.session_state["deal_open"] = True
+    st.session_state["filled"] = {"found": [k for k in ORDER_LABELS if k in found],
+                                  "missing": [k for k in ORDER_LABELS if k not in found], "in_notes": in_notes}
+
+
+def show_filled():
+    """After filling the form from an email: what was found, what was not, and a reminder to check it."""
+    filled = st.session_state.get("filled")
+    if not filled:
+        return
+    lines = [t("Filled in from the email: {fields}.", fields=", ".join(t(ORDER_LABELS[k]) for k in filled["found"]))]
+    if filled["missing"]:
+        lines.append(t("Not found, so left as they were: {fields}.", fields=", ".join(t(ORDER_LABELS[k]) for k in filled["missing"])))
+    if not filled["in_notes"]:
+        lines.append(t("Your order notes were kept. Add the email there yourself if it should be searched for warning signs."))
+    lines.append(t("AI can misread an email. Compare every field with it before you run the check."))
+    st.info("  \n".join(lines), icon="📋")
+
+
+def deal_inputs():
+    """The optional fields. Returns them with the keys of engine.DEAL_DEFAULTS."""
+    def country_input(label, key):
+        return st.selectbox(t(label), engine.COUNTRIES, index=None, key=key, accept_new_options=True, placeholder=t("Not given"),
+                            format_func=lambda c: country_name(c, lang))
+
+    def choice(label, options, key, **kwargs):
+        return st.selectbox(t(label), options, index=None, key=key, placeholder=t("Not given"), format_func=t, **kwargs)
+
+    with st.expander(t("More deal details (optional)"), expanded=st.session_state.get("deal_open", False)):
+        a, b = st.columns(2)
+        with a:
+            st.text_input(t("End user (if different from buyer)"), key="deal_end_user")
+        with b:
+            country_input("End-user country", "deal_end_user_country")
+        st.text_area(t("Intended end use"), key="deal_end_use", height=80)
+        a, b, c = st.columns(3)
+        a.number_input(t("Quantity"), min_value=0.0, step=1.0, format="%g", value=None, key="deal_quantity")
+        b.number_input(t("Order value"), min_value=0.0, step=100.0, format="%.2f", value=None, key="deal_order_value")
+        with c:
+            choice("Currency", engine.CURRENCIES, "deal_currency", accept_new_options=True)
+        a, b = st.columns(2)
+        with a:
+            choice("Payment terms", engine.PAYMENT_TERMS, "deal_payment")
+            country_input("Delivery address country", "deal_delivery_country")
+            st.text_input(t("HS code or control list code"), key="deal_control_code", help=t("If known, for example 8525.89 or 6A003"))
+            st.text_input(t("Buyer website"), key="deal_website")
+        with b:
+            choice("Incoterm", engine.INCOTERMS, "deal_incoterm")
+            st.text_input(t("Freight forwarder name"), key="deal_forwarder")
+            st.text_input(t("Buyer registration number"), key="deal_reg_number")
+        st.radio(t("Has the buyer signed an end-user undertaking?"), engine.UNDERTAKING, horizontal=True, format_func=t,
+                 key="deal_undertaking")
+    return {key: st.session_state[f"deal_{key}"] for key in engine.DEAL_DEFAULTS}
 
 
 with tab1:
     c1, c2 = st.columns(2)
     with c1:
         st.button(t("Load Ukrainian sample"), on_click=load_ukrainian_sample, icon="🇺🇦")
+        has_key = bool(os.getenv("ANTHROPIC_API_KEY"))
+        with st.popover(t("Fill from buyer email"), icon="📋"):
+            st.caption(t("Paste an email or order text in English, Ukrainian or Russian. It is sent to Anthropic, where Claude picks out the "
+                         "order details. You review them before anything is checked."))
+            email = st.text_area(t("Email or order text"), key="email_text", height=200)
+            if st.button(t("Fill in the form"), type="primary", disabled=not has_key):
+                if email.strip():
+                    fill_from_email(email)
+                else:
+                    st.warning(t("Paste an email first."))
+            if not has_key:
+                st.caption(t("This needs an Anthropic API key."))
+        show_filled()
         item = st.text_area(t("Item or parts list"), key="item")
         buyer = st.text_input(t("Buyer"), key="buyer")
         country = st.selectbox(t("Destination country"), engine.COUNTRIES, key="country",
                                accept_new_options=True, format_func=lambda c: country_name(c, lang),
                                help=t("Pick from the list, or type another country. Unlisted countries are ESCALATE at minimum."))
         notes = st.text_area(t("Order notes or buyer email"), key="notes")
+        deal = deal_inputs()
         check_mode = st.radio(t("Mode"), ["Quick check", "Investigate"], horizontal=True, format_func=t, key="check_mode",
                               captions=[t("Fixed steps, a few seconds"), t("AI team with web research, up to 90 seconds")])
         go = st.button(t("Run check"), type="primary")
@@ -387,9 +504,9 @@ with tab1:
     pick = pick if pick and pick["buyer"] == buyer else None
     if go and check_mode == "Quick check":
         with c2:
-            show_export_result(run_quick_check(item, buyer, country, notes, pick=pick))
+            show_export_result(run_quick_check(item, buyer, country, notes, pick=pick, deal=deal))
     elif go:
-        result = run_investigation(item, buyer, country, notes, pick=pick)
+        result = run_investigation(item, buyer, country, notes, pick=pick, deal=deal)
         if result:
             show_export_result(result)
 

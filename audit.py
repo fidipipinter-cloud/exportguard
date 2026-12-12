@@ -6,6 +6,7 @@ import json
 import re
 from datetime import datetime, timezone
 
+import engine
 from i18n import tr
 
 STATUS = {"verified": ("Verified", "#1a7f37"), "risk": ("Risk found", "#c62828"), "not_found": ("Not found", "#b26a00"),
@@ -45,6 +46,8 @@ def build_record(r: dict, checks: list, basis: list, lang: str = "en", notes: st
     rules = "".join(f"<li><b>{e(rule)}</b><br><span class='muted'>{e(used)}</span></li>" for rule, used in basis)
     sources = "".join(f"<li><a href='{html.escape(s['url'])}'>{e(s['title'])}</a></li>" for s in r.get("sources", []))
     dest = r["destination"]
+    deal = "".join(f"<tr><td class='muted'>{e(label)}</td><td>{e(value)}</td></tr>"
+                   for label, value in engine.describe_deal(engine.deal_of(r)["fields"], lang))
     doc = f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><title>{cid}</title>
 <style>body{{font:14px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:820px;margin:32px auto;color:#111;padding:0 20px}}
 h1{{font-size:22px;margin:0}}h2{{font-size:15px;margin:26px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}}
@@ -59,7 +62,7 @@ table{{border-collapse:collapse;width:100%}}td{{padding:5px 8px;border-bottom:1p
 <tr><td class="muted">{e(t('Item'))}</td><td>{e(r.get('item', ''))}</td></tr>
 <tr><td class="muted">{e(t('Buyer'))}</td><td>{e(r.get('buyer', ''))}</td></tr>
 <tr><td class="muted">{e(t('Destination'))}</td><td>{e(dest.get('country', ''))} · {e(dest.get('level', ''))}</td></tr>
-{f"<tr><td class='muted'>{e(t('Order notes'))}</td><td>{e(notes)}</td></tr>" if notes else ""}</table>
+{f"<tr><td class='muted'>{e(t('Order notes'))}</td><td>{e(notes)}</td></tr>" if notes else ""}{deal}</table>
 <h2>{e(t('Verdict'))}</h2><div class="verdict">{v}</div><div>{e(r.get('main_reason', ''))}</div>
 <h2>{e(t('What we could and couldn’t verify'))}</h2><table>{rows}</table>
 <h2>{e(t('Ownership chain'))}</h2><ul>{chain}</ul>

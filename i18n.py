@@ -535,3 +535,94 @@ UK.update({
     "Timestamped record with a sign-off box. Open it and print to PDF to keep it with the order.":
         "Запис із часом перевірки та полем для підпису. Відкрийте його та збережіть у PDF разом із замовленням.",
 })
+
+
+# Buyer questions (questions.py)
+UK.update({
+    "Questions to ask the buyer": "Питання до покупця",
+    "Send these before going further. Each one closes a gap the check found.": "Надішліть їх, перш ніж рухатися далі. Кожне закриває прогалину, яку виявила перевірка.",
+    "Who is the final end user, and where exactly will the goods be installed and used?": "Хто кінцевий користувач і де саме товар буде встановлено та використано?",
+    "Export licences and end-user undertakings name the final end user, not just the buyer": "Експортні ліцензії та зобов'язання кінцевого користувача вказують кінцевого користувача, а не лише покупця",
+    "Please describe the intended end use and confirm it is not military or for weapons of mass destruction. Will you sign an end-user undertaking?": "Опишіть, будь ласка, мету використання та підтвердіть, що вона не військова і не пов'язана зі зброєю масового знищення. Чи підпишете ви зобов'язання кінцевого користувача?",
+    "The item may be on a control list, so a licence application needs this": "Товар може бути в контрольному списку, тож це потрібно для заявки на ліцензію",
+    "Please send your company registration number, registered address and LEI, if you have one.": "Надішліть, будь ласка, реєстраційний номер компанії, юридичну адресу та LEI, якщо він є.",
+    "We could not find the buyer in any public register": "Ми не знайшли покупця в жодному публічному реєстрі",
+    "Please provide your shareholder register and every beneficial owner holding 25% or more, directly or through other companies.": "Надайте, будь ласка, реєстр акціонерів і всіх кінцевих бенефіціарів із часткою від 25%, прямо чи через інші компанії.",
+    "The ownership chain is hidden or leads to a sanctioned party": "Ланцюг власності прихований або веде до особи під санкціями",
+    "Please confirm in writing that the goods will stay in {country} and will not be re-exported, in particular to Russia or Belarus.": "Підтвердіть, будь ласка, письмово, що товар залишиться в країні {country} і не буде реекспортований, зокрема до Росії чи Білорусі.",
+    "The destination is a known diversion route or is not in our risk data": "Країна призначення є відомим маршрутом обходу санкцій або відсутня в наших даних про ризики",
+    "Why do you need this payment method? Can you pay by bank transfer from an account in your company's own name?": "Чому вам потрібен такий спосіб оплати? Чи можете ви оплатити банківським переказом із рахунку на ім'я вашої компанії?",
+    "Unusual payment terms are a classic warning sign": "Незвичні умови оплати є класичною ознакою ризику",
+    "Are you buying for your own use or for a customer? If for a customer, who are they and in which country?": "Ви купуєте для себе чи для клієнта? Якщо для клієнта, то хто він і в якій країні?",
+    "Resellers and forwarders can hide the real destination": "Посередники та експедитори можуть приховувати справжнє призначення",
+    "What is driving the deadline for this order?": "Чим зумовлений термін цього замовлення?",
+    "Unusual urgency can be a sign of pressure to skip checks": "Незвична терміновість може свідчити про тиск, щоб пропустити перевірки",
+})
+
+
+# Optional deal details and filling the form from an email
+UK.update({
+    "More deal details (optional)": "Докладніше про угоду (необов'язково)",
+    "End user (if different from buyer)": "Кінцевий користувач (якщо це не покупець)",
+    "End user": "Кінцевий користувач", "End-user country": "Країна кінцевого користувача",
+    "Intended end use": "Мета використання", "Quantity": "Кількість", "Order value": "Вартість замовлення", "Currency": "Валюта",
+    "Payment terms": "Умови оплати", "Delivery address country": "Країна адреси доставки", "Delivery address": "Адреса доставки",
+    "Freight forwarder": "Експедитор", "Freight forwarder name": "Назва експедитора", "Incoterm": "Умови Incoterms",
+    "HS code or control list code": "Код УКТ ЗЕД (HS) або код контрольного списку",
+    "If known, for example 8525.89 or 6A003": "Якщо відомий, наприклад 8525.89 або 6A003",
+    "Buyer website": "Сайт покупця", "Buyer registration number": "Реєстраційний номер покупця",
+    "Has the buyer signed an end-user undertaking?": "Чи підписав покупець зобов'язання кінцевого користувача?",
+    "End-user undertaking signed": "Зобов'язання кінцевого користувача підписано",
+    "Yes": "Так", "No": "Ні", "Not asked": "Не запитували", "Not given": "Не вказано", "(currency not given)": "(валюту не вказано)",
+    "Bank transfer from buyer": "Банківський переказ від покупця", "Letter of credit": "Акредитив", "Prepayment": "Передоплата",
+    "Cash": "Готівка", "Crypto": "Криптовалюта", "Third-party payer": "Платить третя особа", "Other": "Інше",
+    "Checking the other deal details": "Перевірка інших деталей угоди",
+    "the end user could not be fully verified": "кінцевого користувача не вдалося повністю перевірити",
+    "5. Deal details": "5. Деталі угоди",
+
+    "Fill from buyer email": "Заповнити з листа покупця",
+    "Paste an email or order text in English, Ukrainian or Russian. It is sent to Anthropic, where Claude picks out the "
+    "order details. You review them before anything is checked.":
+        "Вставте лист або текст замовлення англійською, українською чи російською. Його буде надіслано до Anthropic, де Claude "
+        "знайде в ньому деталі замовлення. Ви переглянете їх до початку перевірки.",
+    "Email or order text": "Текст листа або замовлення", "Fill in the form": "Заповнити форму",
+    "Paste an email first.": "Спершу вставте лист.", "This needs an Anthropic API key.": "Для цього потрібен ключ Anthropic API.",
+    "Reading the email...": "Читаємо лист...",
+    "The email could not be read: {reason}. The form was not changed.": "Не вдалося прочитати лист: {reason}. Форму не змінено.",
+    "No order details were found in this text. The form was not changed.": "У цьому тексті не знайдено деталей замовлення. Форму не змінено.",
+    "Filled in from the email: {fields}.": "Заповнено з листа: {fields}.",
+    "Not found, so left as they were: {fields}.": "Не знайдено, тому залишено без змін: {fields}.",
+    "Your order notes were kept. Add the email there yourself if it should be searched for warning signs.":
+        "Ваші примітки до замовлення збережено. Додайте туди лист самостійно, якщо в ньому треба шукати тривожні ознаки.",
+    "AI can misread an email. Compare every field with it before you run the check.":
+        "ШІ може помилитися. Перш ніж запускати перевірку, звірте кожне поле з листом.",
+
+    "End user is in a different country from the destination": "Кінцевий користувач перебуває не в країні призначення",
+    "Delivery address is in a different country from the destination": "Адреса доставки не в країні призначення",
+    "Payment comes from a third party, not from the buyer": "Платить третя особа, а не покупець",
+    "Buyer has not signed an end-user undertaking": "Покупець не підписав зобов'язання кінцевого користувача",
+    "The stated end use mentions military or weapons use": "У меті використання згадано військове застосування або зброю",
+    "A control list code was given, so a licence may be needed": "Вказано код контрольного списку, тому може знадобитися ліцензія",
+    "Buyer registration number does not match the company register": "Реєстраційний номер покупця не збігається з реєстром компаній",
+    "Warning sign in the deal details: {flag}": "Тривожна ознака в деталях угоди: {flag}",
+
+    "Country not given, so not checked": "Країну не вказано, тому її не перевірено",
+    "Stated end use checked, no warning signs found": "Вказану мету використання перевірено, тривожних ознак немає",
+    "End user: the same as the buyer, or not given": "Кінцевий користувач: збігається з покупцем або не вказаний",
+    "Freight forwarder: {name} has no sanctions match. Its identity and owners were not checked":
+        "Експедитор: {name} не має збігів у санкційних списках. Його реєстрацію та власників не перевірено",
+    "Freight forwarder: {name} was only compared with the fictional demo watchlist":
+        "Експедитор: {name} порівняно лише з вигаданим демонстраційним списком",
+    "Payment terms are marked as other, so check them yourself": "Для умов оплати вибрано «Інше», тому перевірте їх самостійно",
+    "EXW: the buyer arranges the transport, so the real route and delivery place are not checked":
+        "EXW: перевезення організовує покупець, тому справжній маршрут і місце доставки не перевірено",
+    "Code {code} is not a control list code. An HS code does not show whether an item is controlled":
+        "Код {code} не є кодом контрольного списку. Код HS не показує, чи контролюється товар",
+    "You said the end-user undertaking is signed. This app has not seen it, so keep a copy with the order":
+        "Ви вказали, що зобов'язання кінцевого користувача підписано. Застосунок його не бачив, тому зберігайте копію разом із замовленням",
+    "The buyer has not been asked for an end-user undertaking": "У покупця не запитували зобов'язання кінцевого користувача",
+    "Buyer registration number not checked (only UK numbers can be compared)":
+        "Реєстраційний номер покупця не перевірено (порівняти можна лише британські номери)",
+    "Buyer registration number matches the company register": "Реєстраційний номер покупця збігається з реєстром компаній",
+    "Recorded but not checked: {fields}": "Записано, але не перевірено: {fields}",
+})
